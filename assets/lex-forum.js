@@ -1015,6 +1015,8 @@
     if (!feed) return;
     feed.replaceChildren();
     if (state.view === 'home') {
+      const announcement = global.DueDiligenceSubscriptionCta?.createTeamAnnouncement?.();
+      if (announcement) feed.append(announcement);
       const invitation = global.DueDiligenceSubscriptionCta?.createHomeInvitation?.();
       if (invitation) feed.append(invitation);
     }
@@ -3085,8 +3087,10 @@
       if (restored !== true) await setView('home', { route: false });
       if (!isCurrent()) return false;
       if (state.view === 'home'
-          && global.DueDiligenceSubscriptionCta?.shouldShow?.()
-          && !$('#dd2-subscription-team-post')) {
+          && ((global.DueDiligenceSubscriptionCta?.shouldShow?.()
+          && !$('#dd2-subscription-team-post'))
+          || (global.DueDiligenceSubscriptionCta?.createTeamAnnouncement
+          && !$('#dd2-team-announcement-post')))) {
         renderFeed();
       }
       return true;

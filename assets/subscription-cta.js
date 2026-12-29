@@ -222,8 +222,81 @@
     return article;
   }
 
+  function createTeamAnnouncement() {
+    if (!global.document) return null;
+    const session = currentSession || sessionFromRuntime();
+    if (!isSignedIn(session)) return null;
+
+    const article = global.document.createElement('article');
+    article.className = 'dd2-subscription-invitation';
+    article.id = 'dd2-team-announcement-post';
+    article.setAttribute('aria-labelledby', 'dd2-team-announcement-post-title');
+
+    const identity = global.document.createElement('div');
+    identity.className = 'dd2-subscription-invitation__identity';
+    const logo = global.document.createElement('img');
+    logo.className = 'dd2-subscription-invitation__logo';
+    logo.src = 'assets/brand/icon-192.png';
+    logo.alt = 'Due Diligence';
+    logo.width = 52;
+    logo.height = 52;
+    logo.decoding = 'async';
+    identity.append(logo);
+
+    const identityCopy = global.document.createElement('div');
+    appendTextElement(identityCopy, 'strong', '', 'Due Diligence Team');
+    const metadata = global.document.createElement('div');
+    metadata.className = 'dd2-subscription-invitation__metadata';
+    appendTextElement(metadata, 'span', '', 'Announcement');
+    appendTextElement(metadata, 'span', 'dd2-subscription-invitation__pin', 'Pinned');
+    identityCopy.append(metadata);
+    identity.append(identityCopy);
+
+    const body = global.document.createElement('div');
+    body.className = 'dd2-subscription-invitation__body';
+    const title = appendTextElement(
+      body,
+      'h3',
+      '',
+      'Service Update from Due Diligence PH',
+    );
+    title.id = 'dd2-team-announcement-post-title';
+    appendTextElement(
+      body,
+      'p',
+      'dd2-subscription-invitation__message',
+      'Good evening, future attorneys. We sincerely apologize for the recent technical difficulties and delays in our payment verification and support response system. Our system became overwhelmed over the past weeks, which caused delays in verifying subscriptions and interruptions in account access. We take full responsibility for the inconvenience and frustration this has caused, and we humbly ask for your patience and forgiveness.',
+    );
+    const followUp = appendTextElement(
+      body,
+      'p',
+      'dd2-subscription-invitation__message',
+      'Our team has reviewed pending account records and restored full access for affected subscribers, along with complimentary extended access as our way of making this right. Affected members will also receive a confirmation email from support@duediligence.ph. If you recently submitted a payment and still experience any issue accessing the platform after refreshing or signing back in, please email support@duediligence.ph or reach out through Support with your account email and proof of payment so we can assist you right away. Thank you for bearing with us and for your continued trust in Due Diligence PH.',
+    );
+    followUp.style.marginTop = '10px';
+
+    const action = global.document.createElement('button');
+    action.className = 'dd2-subscription-invitation__action';
+    action.type = 'button';
+    action.dataset.dd2View = 'support';
+    action.setAttribute('aria-label', 'Need help? Contact Due Diligence Support.');
+    appendTextElement(action, 'span', '', 'Need help? Contact Due Diligence Support');
+    const arrow = global.document.createElement('img');
+    arrow.src = 'assets/icons/community/caret-right.svg';
+    arrow.alt = '';
+    arrow.width = 16;
+    arrow.height = 16;
+    arrow.setAttribute('aria-hidden', 'true');
+    action.append(arrow);
+    body.append(action);
+
+    article.append(identity, body);
+    return article;
+  }
+
   const api = Object.freeze({
     createHomeInvitation,
+    createTeamAnnouncement,
     isAudienceEligible,
     refresh,
     shouldShow: () => currentVisibility,

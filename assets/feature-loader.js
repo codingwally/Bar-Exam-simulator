@@ -16,7 +16,7 @@
       ],
       scripts: [
         'assets/pedro.js?v=pedro-release2-20260827-1',
-        'assets/lex-forum.js?v=profile-photo-release2-20260827-1&baseline=public-reliability-20260827-1&profile=chambers-20260827-1&cta=home-subscription-20260828-2&collapse=home-read-more-20260828-1&entry=astra-forecast-cancel-20260907-r1&display=home-readable-20260910-1',
+        'assets/lex-forum.js?v=profile-photo-release2-20260827-1&baseline=public-reliability-20260827-1&profile=chambers-20260827-1&cta=home-subscription-20260828-2&collapse=home-read-more-20260828-1&entry=astra-forecast-cancel-20260907-r1&display=home-readable-20260910-1&announcement=20261229-1',
       ],
     }),
     examinations: Object.freeze({

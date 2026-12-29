@@ -730,7 +730,7 @@ begin
       from public.payment_requests p
       where p.user_id = p_user_id
         and p.status in ('pending', 'needs_information')
-        and p.provisional_access_started_at <= v_now
+        and p.provisional_access_started_at is not null
         and p.provisional_access_expires_at > v_now
         and p.provisional_access_revoked_at is null
         and nullif(btrim(p.proof_object_path), '') is not null

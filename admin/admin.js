@@ -183,6 +183,10 @@
       if (status === 'rejected') return 'Early Access — rejected';
       return 'Early Access — pending';
     }
+    if (status === 'active' && (!expiry || expiry > now)) {
+      return commercialPlanLabel(plan || 'bar_access_30d');
+    }
+    if (effective.includes('active subscription')) return commercialPlanLabel(plan || 'bar_access_30d');
     if (effective.includes('pending')) return 'Early Access — pending';
     if (effective.includes('rejected')) return 'Early Access — rejected';
     if (effective.includes('expired')) return 'Expired';

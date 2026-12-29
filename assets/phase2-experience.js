@@ -1766,7 +1766,7 @@
         <h3>Introductory tokens and paid access</h3>
         <p>Each eligible first-time account receives one lifetime allowance of five practice tokens. A token is consumed only after a successful graded submission. Failed grading and duplicate retries do not consume a token, and used tokens do not reset by date, browser, device, sign-out, account update, or the end of a paid subscription. The plan, price, duration, and payment details shown at proof submission are stored with that request and do not change while it is reviewed.</p>
         <h3>Payments, cancellation, and refunds</h3>
-        <p>Paid access uses manual payment and has no automatic charge or automatic renewal. The first valid payment-proof submission may create one non-renewable 24-hour provisional entitlement while it is reviewed. For a rolling plan, an administrator verifies the payment timestamp shown on the private proof; the purchased term begins at that verified payment time or after a later existing finite expiry so unused access is not shortened. Eligible refund requests must be filed within seven calendar days of the applicable access start and are reviewed using the published unused-time formula, without limiting statutory consumer rights.</p>
+        <p>Paid access uses manual payment and has no automatic charge or automatic renewal. Submitting a valid payment proof for an active open plan grants immediate full unlimited access for the full plan term (30 days) while an administrator reviews the proof. If a submitted proof is found invalid or unpaid during review, access may be revoked immediately. Eligible refund requests must be filed within seven calendar days of the applicable access start and are reviewed using the published unused-time formula, without limiting statutory consumer rights.</p>
         <h3>Your submissions</h3>
         <p>You remain responsible for submitted content. Do not submit confidential, privileged, unlawful, or third-party personal information. Service processing of an answer is necessary to provide grading. Separate optional consent governs retention of de-identified answer content for internal quality improvement.</p>
         <h3>Acceptable use</h3>
@@ -1837,7 +1837,7 @@
           <strong>Review material remains locked</strong>
           <span>Your answer is saved and remains editable. The review timer continues while these access options are open.</span>
           <span>An active paid plan includes protected Syllabus-Based Review material.</span>
-          <span>Provisional access lets you continue practicing while payment is reviewed; Reveal Answer unlocks only after payment is verified.</span>
+          <span>Submit your payment proof below to unlock immediate full access (including Reveal Answer) for the full 30-day term while our team verifies your receipt.</span>
         </aside>` : ''}
         <div id="dd2-pricing-page" aria-live="polite">
           <div class="dd2-loading-line">Loading current access options…</div>
@@ -2856,7 +2856,7 @@
         <div class="dd2-view-kicker">Secure manual verification</div>
         <h3 id="dd2-payment-title">Submit ${escapeHtml(planAmount)} ${escapeHtml(plan.name)} proof</h3>
         <p>${escapeHtml(termCopy)} Manual payment only; there is no automatic charge or renewal.</p>
-        ${subjectReviewAction ? '<p class="dd2-plan-note">Provisional access lets you continue practicing while payment is reviewed; Reveal Answer unlocks only after payment is verified.</p>' : ''}
+        ${subjectReviewAction ? '<p class="dd2-plan-note">Uploading valid payment proof unlocks immediate full access (including Reveal Answer) for the full 30-day plan term while our team reviews your receipt.</p>' : ''}
         ${methods.length > 1 ? `<label class="dd2-label dd2-payment-method-choice">Payment method
           <select class="dd2-field" id="dd2-payment-method-choice">${methodOptions}</select>
         </label>` : ''}
@@ -3103,12 +3103,9 @@
       if (host) host.innerHTML = `
         <section class="dd2-payment-success" role="status" aria-live="polite">
           <div class="dd2-view-kicker">Proof received</div>
-          <h3>${['approved', 'rejected', 'cancelled', 'refunded'].includes(result.payment?.status) ? 'Existing payment decision retrieved.' : result.payment?.offerReviewRequired ? 'Earlier payment needs review.' : 'Verification is pending.'}</h3>
-          <p>${escapeHtml(result.payment?.offerReviewRequired || ['approved', 'rejected', 'cancelled', 'refunded'].includes(result.payment?.status) ? result.message : subjectReviewAction
-    ? `Your proof was received securely. Protected review material remains locked until ${plan.name} is approved.`
-    : result.message || 'Your proof was stored securely. Provisional access is active while the payment is reviewed.')}</p>
-          ${subjectReviewAction && result.payment?.provisionalAccessExpiresAt ? '<p>Provisional access lets you continue practicing while payment is reviewed; Reveal Answer unlocks only after payment is verified.</p>' : ''}
-          ${result.payment?.provisionalAccessExpiresAt && !subjectReviewAction ? `<p><strong>Provisional access through:</strong> ${escapeHtml(manilaDate(result.payment.provisionalAccessExpiresAt, { includeTime: true }))} Philippine time</p>` : ''}
+          <h3>${['approved', 'rejected', 'cancelled', 'refunded'].includes(result.payment?.status) ? 'Existing payment decision retrieved.' : result.payment?.offerReviewRequired ? 'Earlier payment needs review.' : 'Immediate full access is now active.'}</h3>
+          <p>${escapeHtml(result.payment?.offerReviewRequired || ['approved', 'rejected', 'cancelled', 'refunded'].includes(result.payment?.status) ? result.message : 'Your proof was received securely and your full unlimited access is now active while our team completes routine verification.')}</p>
+          ${result.payment?.provisionalAccessExpiresAt ? `<p><strong>Access active through:</strong> ${escapeHtml(manilaDate(result.payment.provisionalAccessExpiresAt, { includeTime: true }))} Philippine time</p>` : ''}
           <p>You can review the verification state in your Profile.</p>
           <button class="dd2-button dd2-button-primary" id="dd2-payment-continue" type="button">${subjectReviewAction
     ? 'Return to my answer'

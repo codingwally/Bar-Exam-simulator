@@ -7468,6 +7468,7 @@ const SUBJECT_MATTER_RELEASE_ACCESS_BASES = new Set([
   'founding_beta',
   'early_access',
   'paid_subscription',
+  'provisional_payment',
 ]);
 
 async function handleExaminationQuery(request, env, origin, allowedOrigin) {

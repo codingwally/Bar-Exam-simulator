@@ -143,7 +143,7 @@
     const basis = String(access?.basis || '').trim().toLowerCase();
     return access?.allowed === true
       && access?.unlimited === true
-      && ['super_admin', 'founder_admin', 'founding_beta', 'early_access', 'paid_subscription'].includes(basis)
+      && ['super_admin', 'founder_admin', 'founding_beta', 'early_access', 'paid_subscription', 'provisional_payment'].includes(basis)
       && !setupRequired(access);
   }
 

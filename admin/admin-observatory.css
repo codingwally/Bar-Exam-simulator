@@ -1662,3 +1662,393 @@ body.observatory {
   .observatory .topbar-tools .topbar-download { grid-column: 2; grid-row: 3; }
   .observatory .topbar-tools .freshness { grid-column: 1 / -1; grid-row: 4; }
 }
+
+/* Prominent Support Inquiries notification button and message inbox drawer. */
+.observatory .nav-support-badge {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(210, 170, 85, 0.22);
+  border: 1px solid rgba(240, 205, 120, 0.72);
+  color: #f9e4ab;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.observatory .nav-support-badge.overdue {
+  background: rgba(242, 118, 126, 0.24);
+  border-color: rgba(242, 118, 126, 0.85);
+  color: #ffd0d4;
+}
+.observatory .nav-support-badge[hidden] { display: none; }
+
+.observatory .support-alert-bar {
+  margin: 12px 24px 0;
+}
+.observatory .support-alert-bar[hidden] { display: none; }
+
+.observatory .support-notify-button {
+  width: 100%;
+  min-height: 70px;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  text-align: left;
+  color: var(--obs-text);
+  background: linear-gradient(135deg, rgba(16, 36, 52, 0.96), rgba(9, 24, 36, 0.96));
+  border: 2px solid rgba(34, 198, 216, 0.42);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+.observatory .support-notify-button:hover {
+  border-color: rgba(240, 205, 120, 0.85);
+  transform: translateY(-1px);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.36);
+}
+.observatory .support-notify-button:focus-visible {
+  outline: 3px solid rgba(240, 205, 120, 0.65);
+  outline-offset: 2px;
+}
+.observatory .support-notify-button.has-open {
+  background: linear-gradient(135deg, rgba(58, 43, 14, 0.96), rgba(21, 31, 42, 0.96));
+  border-color: rgba(240, 205, 120, 0.88);
+  box-shadow: 0 0 0 1px rgba(240, 205, 120, 0.25), 0 14px 32px rgba(0, 0, 0, 0.36);
+}
+.observatory .support-notify-button.has-overdue {
+  background: linear-gradient(135deg, rgba(72, 23, 30, 0.96), rgba(27, 22, 34, 0.96));
+  border-color: rgba(242, 118, 126, 0.92);
+  box-shadow: 0 0 0 1px rgba(242, 118, 126, 0.32), 0 14px 32px rgba(0, 0, 0, 0.4);
+}
+.observatory .support-notify-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  background: rgba(34, 198, 216, 0.14);
+  border: 1px solid rgba(34, 198, 216, 0.35);
+  color: #5ee5f4;
+  font-size: 1.65rem;
+}
+.observatory .support-notify-button.has-open .support-notify-icon {
+  background: rgba(240, 205, 120, 0.2);
+  border-color: rgba(240, 205, 120, 0.65);
+  color: #f7d887;
+  animation: supportBellGlow 2.4s ease-in-out infinite;
+}
+.observatory .support-notify-button.has-overdue .support-notify-icon {
+  background: rgba(242, 118, 126, 0.22);
+  border-color: rgba(242, 118, 126, 0.75);
+  color: #ff9ea5;
+}
+@keyframes supportBellGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(240, 205, 120, 0.35); }
+  50% { box-shadow: 0 0 0 8px rgba(240, 205, 120, 0); }
+}
+.observatory .support-notify-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.observatory .support-notify-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.08rem;
+  font-weight: 750;
+  color: #f7fafb;
+}
+.observatory .support-notify-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(34, 198, 216, 0.16);
+  border: 1px solid rgba(34, 198, 216, 0.45);
+  color: #8cecf7;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.observatory .support-notify-button.has-open .support-notify-pill {
+  background: #d2aa55;
+  border-color: #f0cd78;
+  color: #07131d;
+}
+.observatory .support-notify-button.has-overdue .support-notify-pill {
+  background: #f2767e;
+  border-color: #ffb0b5;
+  color: #16090c;
+}
+.observatory .support-notify-preview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #d8e4e8;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.observatory .support-notify-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: rgba(210, 170, 85, 0.16);
+  border: 1px solid rgba(240, 205, 120, 0.55);
+  color: #f5d88b;
+  font-size: 0.92rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.observatory .support-notify-button.has-open .support-notify-cta {
+  background: #d2aa55;
+  border-color: #f0cd78;
+  color: #07131d;
+}
+.observatory .support-notify-button.has-overdue .support-notify-cta {
+  background: #f2767e;
+  border-color: #ffb0b5;
+  color: #16090c;
+}
+
+.observatory .support-inbox-dialog {
+  width: min(860px, calc(100% - 1.5rem));
+  max-height: min(88vh, 860px);
+  padding: 0;
+  background: #07121c;
+  color: var(--obs-text);
+  border: 1px solid rgba(210, 170, 85, 0.65);
+  border-top: 4px solid var(--obs-gold);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.observatory .support-inbox-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 860px);
+  padding: 1.25rem;
+  gap: 0.9rem;
+  background: #07121c;
+}
+.observatory .support-inbox-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--obs-line);
+}
+.observatory .support-inbox-head h2 {
+  margin: 0.15rem 0 0.25rem;
+  color: #f7fafb;
+  font-size: 1.4rem;
+}
+.observatory .support-inbox-summary {
+  margin: 0;
+  color: #d4dde1;
+  font-size: 0.9rem;
+}
+.observatory .support-inbox-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+.observatory .support-inbox-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.observatory .support-inbox-filters {
+  display: inline-flex;
+  gap: 0.45rem;
+}
+.observatory .support-inbox-filter {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--obs-line);
+  background: #0c1a27;
+  color: #d4dde1;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.observatory .support-inbox-filter[aria-selected="true"] {
+  background: rgba(210, 170, 85, 0.2);
+  border-color: rgba(240, 205, 120, 0.8);
+  color: #f8dfa0;
+}
+.observatory .support-inbox-list {
+  display: grid;
+  gap: 0.9rem;
+  overflow-y: auto;
+  padding-right: 4px;
+  min-height: 160px;
+}
+.observatory .support-inbox-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border-radius: 8px;
+  background: #0b1824;
+  border: 1px solid var(--obs-line);
+  border-left: 4px solid #3c5468;
+}
+.observatory .support-inbox-card.is-open {
+  border-left-color: #d2aa55;
+  background: #0e1c29;
+}
+.observatory .support-inbox-card.is-overdue {
+  border-left-color: #f2767e;
+  border-color: rgba(242, 118, 126, 0.45);
+}
+.observatory .support-inbox-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.observatory .support-inbox-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.observatory .support-inbox-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #122434;
+  border: 1px solid var(--obs-line);
+  color: #dce6ea;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+.observatory .support-inbox-time {
+  color: #c9d5da;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.observatory .support-inbox-message {
+  padding: 0.9rem 1rem;
+  border-radius: 7px;
+  background: #061019;
+  border: 1px solid rgba(143, 162, 175, 0.24);
+  border-left: 3px solid var(--obs-gold);
+  color: #f7fafb;
+  font-size: 0.98rem;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.observatory .support-inbox-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1rem;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 6px;
+  background: #08131d;
+  border: 1px solid var(--obs-line-soft);
+}
+.observatory .support-inbox-meta div {
+  min-width: 0;
+}
+.observatory .support-inbox-meta dt {
+  color: #b7c6ce;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.observatory .support-inbox-meta dd {
+  margin: 2px 0 0;
+  color: #f0f4f5;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.observatory .support-inbox-note {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 6px;
+  background: #10202e;
+  border: 1px solid var(--obs-line);
+  color: #e4edf0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.observatory .support-inbox-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.observatory .support-inbox-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  border-radius: 8px;
+  background: #0b1824;
+  border: 1px solid var(--obs-line);
+  color: #e4edf0;
+}
+.observatory .support-inbox-empty p {
+  margin: 0;
+  color: #c9d5da;
+  font-size: 0.9rem;
+}
+.observatory .support-inbox-foot {
+  margin-top: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--obs-line);
+}
+
+@media (max-width: 1240px) {
+  .observatory .support-alert-bar { margin-inline: 16px; }
+}
+@media (max-width: 720px) {
+  .observatory .support-alert-bar { margin: 10px 10px 0; }
+  .observatory .support-notify-button {
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 12px 14px;
+  }
+  .observatory .support-notify-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 1.4rem;
+  }
+  .observatory .support-notify-preview {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .observatory .support-notify-cta {
+    grid-column: 1 / -1;
+    justify-content: center;
+    width: 100%;
+  }
+  .observatory .support-inbox-shell { padding: 1rem; }
+  .observatory .support-inbox-head { flex-direction: column; }
+  .observatory .support-inbox-meta { grid-template-columns: 1fr; }
+}
+@media print {
+  .observatory .support-alert-bar { display: none !important; }
+}

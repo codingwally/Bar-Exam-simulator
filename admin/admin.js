@@ -100,6 +100,14 @@
     examinationData: null,
     supportSearch: '',
     supportOffset: 0,
+    supportInboxItems: [],
+    supportInboxTotal: 0,
+    supportInboxLoadedAt: 0,
+    supportInboxLoading: false,
+    supportInboxError: '',
+    supportInboxFilter: 'open',
+    supportInboxController: null,
+    reopenSupportInboxAfterAction: false,
     userSearch: '',
     userOffset: 0,
     userTotal: 0,
@@ -2222,6 +2230,9 @@
       loadSupportQueue(false, state.supportSearch, state.supportOffset, context),
       has('account_recovery_admin') ? loadOperational('recovery', false, null, context) : Promise.resolve({ items: [], total: 0 }),
     ]);
+    if (!state.supportSearch && state.supportOffset === 0) {
+      stageRenderCommit(context, () => syncSupportNotificationsFromData(support));
+    }
     const supportRows = (support.items || []).map((row) => [
       row.display_name || 'Not provided',
       row.account_claimed_name || 'Not provided',
@@ -3835,6 +3846,10 @@
     if (cancel) cancel.textContent = 'Back';
     if (confirm) confirm.disabled = false;
     if (consumeHistory && historyArmed) history.back();
+    if (state.reopenSupportInboxAfterAction && options.keepSupportInboxPending !== true) {
+      state.reopenSupportInboxAfterAction = false;
+      openSupportInbox({ refresh: false });
+    }
   }
 
   function authorizedPrivateProofUrl(value) {
@@ -4511,11 +4526,19 @@
           toast('Access change completed, recorded, and refreshed.');
         }
       }
-      cancelActionDialog({ allowInFlight: true });
+      const shouldReopenSupportInbox = action === 'support_update' && state.reopenSupportInboxAfterAction;
+      cancelActionDialog({ allowInFlight: true, keepSupportInboxPending: shouldReopenSupportInbox });
       state.operational.clear();
       if (action.startsWith('quorum_')) state.quorumPosts = null;
       if (['payment_invalidate', 'subscription_change', 'free_beta_change', 'global_beta_change'].includes(action)) {
         state.report = null;
+      }
+      if (action === 'support_update' && has('support_admin')) {
+        await refreshSupportNotifications(true);
+        if (shouldReopenSupportInbox) {
+          state.reopenSupportInboxAfterAction = false;
+          openSupportInbox({ refresh: false });
+        }
       }
       await renderSection(state.section);
     } catch (error) {
@@ -4758,6 +4781,289 @@
         }
       }
     }
+  }
+
+  function isSupportCaseOpen(item) {
+    const status = String(item?.status || '').trim().toLowerCase();
+    return !['resolved', 'closed'].includes(status);
+  }
+
+  function sortSupportInboxItems(items) {
+    return [...(Array.isArray(items) ? items : [])].sort((left, right) => {
+      const leftOpen = isSupportCaseOpen(left) ? 1 : 0;
+      const rightOpen = isSupportCaseOpen(right) ? 1 : 0;
+      if (leftOpen !== rightOpen) return rightOpen - leftOpen;
+      const leftOverdue = left?.overdue_24h ? 1 : 0;
+      const rightOverdue = right?.overdue_24h ? 1 : 0;
+      if (leftOverdue !== rightOverdue) return rightOverdue - leftOverdue;
+      return new Date(right?.created_at || 0).getTime() - new Date(left?.created_at || 0).getTime();
+    });
+  }
+
+  function supportSnippet(text, maxLength = 120) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return 'No message body provided.';
+    return clean.length > maxLength ? `${clean.slice(0, maxLength - 3).trimEnd()}...` : clean;
+  }
+
+  function syncSupportNotificationsFromData(data) {
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const total = Number.isFinite(Number(data?.total)) ? Number(data.total) : items.length;
+    state.supportInboxItems = sortSupportInboxItems(items);
+    state.supportInboxTotal = total;
+    state.supportInboxLoadedAt = Date.now();
+    state.supportInboxError = '';
+    renderSupportNotificationButton();
+    if ($('#support-inbox-dialog')?.open) renderSupportInboxDialog();
+  }
+
+  function renderSupportNotificationButton() {
+    const bar = $('#support-alert-bar');
+    const button = $('#support-notify-button');
+    const pill = $('#support-notify-pill');
+    const preview = $('#support-notify-preview');
+    const ctaLabel = $('#support-notify-cta-label');
+    const navBadge = $('#nav-support-badge');
+    if (!bar || !button) return;
+    if (!has('support_admin')) {
+      bar.hidden = true;
+      if (navBadge) navBadge.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    const openItems = state.supportInboxItems.filter(isSupportCaseOpen);
+    const overdueItems = openItems.filter((item) => Boolean(item?.overdue_24h));
+    const openCount = openItems.length;
+    const overdueCount = overdueItems.length;
+    button.classList.toggle('has-open', openCount > 0);
+    button.classList.toggle('has-overdue', overdueCount > 0);
+    if (navBadge) {
+      navBadge.hidden = openCount === 0;
+      navBadge.textContent = openCount > 99 ? '99+' : String(openCount);
+      navBadge.classList.toggle('overdue', overdueCount > 0);
+    }
+    if (state.supportInboxLoading && !state.supportInboxLoadedAt) {
+      if (pill) pill.textContent = 'Checking...';
+      if (preview) preview.textContent = 'Checking for open student support messages...';
+      if (ctaLabel) ctaLabel.textContent = 'Read messages';
+      return;
+    }
+    if (state.supportInboxError && !state.supportInboxLoadedAt) {
+      if (pill) pill.textContent = 'Tap to retry';
+      if (preview) preview.textContent = 'Support notifications could not be loaded automatically. Click to open and retry.';
+      if (ctaLabel) ctaLabel.textContent = 'Open inbox';
+      return;
+    }
+    if (openCount > 0) {
+      const latest = openItems[0];
+      const senderLabel = latest?.reply_email || latest?.account_email || latest?.display_name || 'Student';
+      const categoryLabel = humanizeAuditValue(latest?.category || 'support');
+      if (pill) {
+        pill.textContent = overdueCount > 0
+          ? `${number(openCount)} open (${number(overdueCount)} overdue)`
+          : `${number(openCount)} open`;
+      }
+      if (preview) {
+        preview.textContent = `Latest [${categoryLabel}] ${senderLabel}: "${supportSnippet(latest?.message, 115)}"`;
+      }
+      if (ctaLabel) ctaLabel.textContent = openCount === 1 ? 'Read message' : `Read ${number(openCount)} messages`;
+    } else {
+      if (pill) pill.textContent = '0 open';
+      if (preview) {
+        preview.textContent = state.supportInboxTotal > 0
+          ? `All caught up. Click to review ${number(state.supportInboxTotal)} recorded support inquiry message(s).`
+          : 'All caught up. No support inquiries have been submitted yet.';
+      }
+      if (ctaLabel) ctaLabel.textContent = 'View history';
+    }
+  }
+
+  function renderSupportInboxDialog() {
+    const list = $('#support-inbox-list');
+    const summary = $('#support-inbox-summary');
+    const openCountNode = $('#support-inbox-open-count');
+    const totalCountNode = $('#support-inbox-total-count');
+    const refreshButton = $('#support-inbox-refresh');
+    if (!list) return;
+    const allItems = state.supportInboxItems;
+    const openItems = allItems.filter(isSupportCaseOpen);
+    const overdueCount = openItems.filter((item) => Boolean(item?.overdue_24h)).length;
+    if (openCountNode) openCountNode.textContent = number(openItems.length);
+    if (totalCountNode) totalCountNode.textContent = number(state.supportInboxTotal || allItems.length);
+    $$('[data-support-inbox-filter]').forEach((tab) => {
+      tab.setAttribute('aria-selected', String(tab.dataset.supportInboxFilter === state.supportInboxFilter));
+    });
+    if (refreshButton) {
+      refreshButton.disabled = state.supportInboxLoading;
+      refreshButton.innerHTML = state.supportInboxLoading
+        ? '<i class="ph ph-spinner-gap" aria-hidden="true"></i><span>Loading...</span>'
+        : '<i class="ph ph-arrows-clockwise" aria-hidden="true"></i><span>Refresh</span>';
+    }
+    if (summary) {
+      if (state.supportInboxLoading && !state.supportInboxLoadedAt) {
+        summary.textContent = 'Loading support inquiries...';
+      } else if (state.supportInboxError && !state.supportInboxLoadedAt) {
+        summary.textContent = state.supportInboxError;
+      } else {
+        const parts = [
+          `${number(openItems.length)} open`,
+          overdueCount > 0 ? `${number(overdueCount)} overdue (>24h)` : null,
+          `${number(state.supportInboxTotal)} total`,
+          state.supportInboxLoadedAt ? `Updated ${dateTime(state.supportInboxLoadedAt)}` : null,
+        ].filter(Boolean);
+        summary.textContent = parts.join(' | ');
+      }
+    }
+    if (state.supportInboxLoading && !state.supportInboxLoadedAt) {
+      list.innerHTML = '<div class="empty">Loading support inquiry messages...</div>';
+      return;
+    }
+    if (state.supportInboxError && !allItems.length) {
+      list.innerHTML = `<div class="notice danger" role="alert"><strong>Could not load support inquiries.</strong> ${escapeHtml(state.supportInboxError)}</div>`;
+      return;
+    }
+    const visibleItems = state.supportInboxFilter === 'open' ? openItems : allItems;
+    if (!visibleItems.length) {
+      if (state.supportInboxFilter === 'open' && allItems.length > 0) {
+        list.innerHTML = `<div class="support-inbox-empty">
+          <strong>No open support inquiries right now.</strong>
+          <p>All ${number(allItems.length)} recent inquiry record(s) are marked resolved or closed.</p>
+          <button class="secondary-button" type="button" id="support-inbox-show-all">Show all recent inquiries</button>
+        </div>`;
+        $('#support-inbox-show-all')?.addEventListener('click', () => {
+          state.supportInboxFilter = 'all';
+          renderSupportInboxDialog();
+        });
+      } else {
+        list.innerHTML = '<div class="support-inbox-empty"><strong>No support inquiries recorded yet.</strong><p>New messages submitted from the website Support form will appear here automatically.</p></div>';
+      }
+      return;
+    }
+    list.innerHTML = visibleItems.map((item) => {
+      const open = isSupportCaseOpen(item);
+      const overdue = Boolean(item?.overdue_24h);
+      const statusTone = overdue ? 'danger' : open ? 'warn' : 'ok';
+      const replyTarget = String(item?.reply_email || item?.account_email || '').trim();
+      const profileName = item?.display_name || 'Not provided';
+      const claimedName = item?.account_claimed_name || 'Not provided';
+      const accountEmail = item?.account_email || 'Not linked to an account';
+      const replyEmail = item?.reply_email || 'Not provided';
+      const internalNote = String(item?.internal_note || '').trim();
+      const actionPayload = escapeHtml(JSON.stringify({
+        status: item?.status || 'pending',
+        priority: item?.priority || 'normal',
+      }));
+      return `<article class="support-inbox-card${open ? ' is-open' : ''}${overdue ? ' is-overdue' : ''}">
+        <header class="support-inbox-card-head">
+          <div class="support-inbox-badges">
+            <span class="status ${statusTone}">${escapeHtml(humanizeAuditValue(item?.status || 'pending'))}</span>
+            <span class="support-inbox-chip">${escapeHtml(humanizeAuditValue(item?.category || 'general'))}</span>
+            <span class="support-inbox-chip">Priority: ${escapeHtml(humanizeAuditValue(item?.priority || 'normal'))}</span>
+            ${overdue ? '<span class="status danger">Overdue (&gt;24h)</span>' : ''}
+          </div>
+          <time class="support-inbox-time" datetime="${escapeHtml(item?.created_at || '')}">${escapeHtml(dateTime(item?.created_at))}</time>
+        </header>
+        <div class="support-inbox-message">${escapeHtml(item?.message || 'No message text provided.')}</div>
+        <dl class="support-inbox-meta">
+          <div><dt>Profile name</dt><dd>${escapeHtml(profileName)}</dd></div>
+          <div><dt>Account-provided name</dt><dd>${escapeHtml(claimedName)}</dd></div>
+          <div><dt>Reply email</dt><dd>${escapeHtml(replyEmail)}</dd></div>
+          <div><dt>Account email</dt><dd>${escapeHtml(accountEmail)}</dd></div>
+        </dl>
+        ${internalNote ? `<p class="support-inbox-note"><strong>Internal note:</strong> ${escapeHtml(internalNote)}</p>` : ''}
+        <div class="support-inbox-card-actions">
+          <button
+            class="primary-button"
+            type="button"
+            data-support-inbox-update="${escapeHtml(item?.id || '')}"
+            data-support-inbox-payload="${actionPayload}"
+          >Update status</button>
+          ${replyTarget ? `<button class="secondary-button" type="button" data-support-copy-email="${escapeHtml(replyTarget)}">Copy email</button>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+    $$('[data-support-inbox-update]', list).forEach((button) => {
+      button.addEventListener('click', () => {
+        let payload = {};
+        try { payload = JSON.parse(button.dataset.supportInboxPayload || '{}'); } catch { payload = {}; }
+        state.reopenSupportInboxAfterAction = true;
+        closeSupportInbox();
+        openAction('support_update', button.dataset.supportInboxUpdate, payload);
+      });
+    });
+    $$('[data-support-copy-email]', list).forEach((button) => {
+      button.addEventListener('click', async () => {
+        const email = button.dataset.supportCopyEmail || '';
+        if (!email) return;
+        try {
+          await navigator.clipboard.writeText(email);
+          toast(`Copied ${email}`);
+        } catch {
+          toast(`Reply email: ${email}`);
+        }
+      });
+    });
+  }
+
+  async function refreshSupportNotifications(force = false) {
+    if (!has('support_admin') || global.ExaminationRoomV1Api?.demoEnabled?.() === true) {
+      renderSupportNotificationButton();
+      return;
+    }
+    if (!force && state.supportInboxLoadedAt && (Date.now() - state.supportInboxLoadedAt) < 60_000) {
+      renderSupportNotificationButton();
+      return;
+    }
+    state.supportInboxController?.abort();
+    const controller = new AbortController();
+    state.supportInboxController = controller;
+    state.supportInboxLoading = true;
+    state.supportInboxError = '';
+    renderSupportNotificationButton();
+    if ($('#support-inbox-dialog')?.open) renderSupportInboxDialog();
+    try {
+      const payload = await api('/admin/data', {
+        section: 'support',
+        search: null,
+        limit: SUPPORT_PAGE_SIZE,
+        offset: 0,
+      }, { signal: controller.signal });
+      if (state.supportInboxController !== controller) return;
+      requireVerifiedTotal(payload.data, 'The Support queue');
+      state.supportInboxLoading = false;
+      syncSupportNotificationsFromData(payload.data);
+    } catch (error) {
+      if (isAbortError(error) || state.supportInboxController !== controller) return;
+      state.supportInboxLoading = false;
+      state.supportInboxError = error?.message || 'Support inquiries could not be loaded.';
+      renderSupportNotificationButton();
+      if ($('#support-inbox-dialog')?.open) renderSupportInboxDialog();
+    }
+  }
+
+  function openSupportInbox(options = {}) {
+    if (!has('support_admin')) {
+      toast('Your administrator role does not have access to Support.');
+      return;
+    }
+    const dialog = $('#support-inbox-dialog');
+    if (!dialog) return;
+    const openCount = state.supportInboxItems.filter(isSupportCaseOpen).length;
+    if (options.resetFilter !== false && state.supportInboxLoadedAt && openCount === 0 && state.supportInboxItems.length > 0) {
+      state.supportInboxFilter = 'all';
+    } else if (options.resetFilter !== false && openCount > 0) {
+      state.supportInboxFilter = 'open';
+    }
+    renderSupportInboxDialog();
+    if (!dialog.open) dialog.showModal();
+    if (options.refresh !== false) {
+      refreshSupportNotifications(!state.supportInboxLoadedAt);
+    }
+  }
+
+  function closeSupportInbox() {
+    const dialog = $('#support-inbox-dialog');
+    if (dialog?.open) dialog.close('cancel');
   }
 
   function bindDynamic() {
@@ -5257,6 +5563,8 @@
     if ($('#admin-dock-name')) $('#admin-dock-name').textContent = accountName;
     if ($('#admin-dock-role')) $('#admin-dock-role').textContent = humanizeAuditValue(state.authorization?.role || 'administrator');
     applyNavigationAuthorization();
+    renderSupportNotificationButton();
+    if (has('support_admin')) refreshSupportNotifications(true);
     await navigateInitialSection();
   }
 
@@ -5310,6 +5618,7 @@
     state.answerHistoryKey = null;
     state.quorumPosts = null;
     state.quorumPostsKey = null;
+    if (has('support_admin')) refreshSupportNotifications(true);
     await renderSection(state.section);
   });
   $('#download-current-section')?.addEventListener('click', downloadCurrentSection);
@@ -5346,6 +5655,23 @@
   $('#insight-dialog-dismiss')?.addEventListener('click', closeInsight);
   $('#insight-dialog')?.addEventListener('click', (event) => {
     if (event.target === event.currentTarget) closeInsight();
+  });
+  $('#support-notify-button')?.addEventListener('click', () => openSupportInbox({ refresh: true }));
+  $('#support-inbox-close')?.addEventListener('click', closeSupportInbox);
+  $('#support-inbox-dismiss')?.addEventListener('click', closeSupportInbox);
+  $('#support-inbox-refresh')?.addEventListener('click', () => refreshSupportNotifications(true));
+  $('#support-inbox-open-queue')?.addEventListener('click', () => {
+    closeSupportInbox();
+    if (sectionAllowed('support')) navigateSection('support');
+  });
+  $$('[data-support-inbox-filter]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      state.supportInboxFilter = tab.dataset.supportInboxFilter === 'all' ? 'all' : 'open';
+      renderSupportInboxDialog();
+    });
+  });
+  $('#support-inbox-dialog')?.addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) closeSupportInbox();
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && $('#sidebar')?.classList.contains('open')) {

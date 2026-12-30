@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
   <link rel="stylesheet" href="admin.css?v=public-admin-reliability-20260827-1">
-  <link rel="stylesheet" href="admin-observatory.css?v=public-admin-reliability-20260827-2&amp;scope=internal-data-20260828-1">
+  <link rel="stylesheet" href="admin-observatory.css?v=public-admin-reliability-20260827-2&amp;scope=internal-data-20260828-1&amp;support_inbox=20261230-1">
   <link rel="stylesheet" href="../assets/pricing-renderer.css?v=admin-pricing-builder-20260830-1">
   <link rel="stylesheet" href="pricing-editor.css?v=admin-pricing-builder-20260830-1">
   <link rel="stylesheet" href="examination-room-admin.css?v=owner-command-center-20260828-7">
@@ -60,7 +60,7 @@
         </div>
         <div class="nav-group" role="group" aria-label="Support and community">
           <p class="nav-group-label">Support &amp; Community</p>
-          <button data-section="support"><i class="ph ph-headset" aria-hidden="true"></i><span>Support</span></button>
+          <button data-section="support"><i class="ph ph-headset" aria-hidden="true"></i><span>Support</span><span class="nav-support-badge" id="nav-support-badge" hidden>0</span></button>
           <button data-section="corrections"><i class="ph ph-note-pencil" aria-hidden="true"></i><span>Corrections</span></button>
           <button data-section="forum"><i class="ph ph-chats-circle" aria-hidden="true"></i><span>Community Moderation</span></button>
         </div>
@@ -126,6 +126,31 @@
           <button class="secondary-button topbar-download" id="download-current-section" type="button" disabled><i class="ph ph-download-simple" aria-hidden="true"></i><span>Export current view</span></button>
         </div>
       </header>
+
+      <div class="support-alert-bar" id="support-alert-bar" hidden>
+        <button
+          class="support-notify-button"
+          id="support-notify-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="support-inbox-dialog"
+        >
+          <span class="support-notify-icon" aria-hidden="true">
+            <i class="ph ph-bell-ringing"></i>
+          </span>
+          <span class="support-notify-copy">
+            <strong class="support-notify-title">
+              <span>Support Inquiries</span>
+              <span class="support-notify-pill" id="support-notify-pill">Checking...</span>
+            </strong>
+            <span class="support-notify-preview" id="support-notify-preview">Loading recent support messages...</span>
+          </span>
+          <span class="support-notify-cta">
+            <span id="support-notify-cta-label">Read messages</span>
+            <i class="ph ph-arrow-right" aria-hidden="true"></i>
+          </span>
+        </button>
+      </div>
 
       <div class="system-banner" id="system-banner" role="status" aria-live="polite">
         Live website data and recent Admin activity for the selected date range.
@@ -213,6 +238,33 @@
     </form>
   </dialog>
 
+  <dialog class="support-inbox-dialog" id="support-inbox-dialog" aria-labelledby="support-inbox-title">
+    <div class="support-inbox-shell">
+      <header class="support-inbox-head">
+        <div>
+          <p class="eyebrow">Support notifications</p>
+          <h2 id="support-inbox-title">Support Inquiries</h2>
+          <p class="support-inbox-summary" id="support-inbox-summary">Loading recent support messages...</p>
+        </div>
+        <div class="support-inbox-head-actions">
+          <button class="secondary-button" id="support-inbox-refresh" type="button"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i><span>Refresh</span></button>
+          <button class="icon-button" id="support-inbox-close" type="button" aria-label="Close support inquiries">×</button>
+        </div>
+      </header>
+      <div class="support-inbox-toolbar">
+        <div class="support-inbox-filters" role="tablist" aria-label="Filter support inquiries">
+          <button class="support-inbox-filter" type="button" role="tab" data-support-inbox-filter="open" aria-selected="true">Open (<span id="support-inbox-open-count">0</span>)</button>
+          <button class="support-inbox-filter" type="button" role="tab" data-support-inbox-filter="all" aria-selected="false">All recent (<span id="support-inbox-total-count">0</span>)</button>
+        </div>
+        <button class="secondary-button" id="support-inbox-open-queue" type="button"><i class="ph ph-headset" aria-hidden="true"></i><span>Open full Support tab</span></button>
+      </div>
+      <div class="support-inbox-list" id="support-inbox-list" role="region" aria-live="polite" aria-label="Support inquiry messages"></div>
+      <div class="dialog-actions support-inbox-foot">
+        <button class="secondary-button" id="support-inbox-dismiss" type="button">Close</button>
+      </div>
+    </div>
+  </dialog>
+
   <div class="toast" id="admin-toast" role="status" aria-live="polite"></div>
 
   <script src="/assets/vendor/supabase-2.49.8.umd.js" crossorigin="anonymous"></script>
@@ -224,6 +276,6 @@
   <script src="examination-room-admin.js?v=reliability-20260828-1"></script>
   <script src="../assets/pricing-renderer.js?v=admin-pricing-builder-20260830-1"></script>
   <script src="pricing-editor.js?v=admin-pricing-builder-20260830-1"></script>
-  <script src="admin.js?v=auth-singleton-20260828-1&amp;examination=greenfield-v1-20260827-1&amp;scope=internal-data-20260828-1&amp;marketing=home-live-20260828-1&amp;support=requester-identity-20260828-1&amp;payment=astra-activation-20260907-r1&amp;review=astra-late-offer-20260908-r1&amp;immediate=30d-20261229-1"></script>
+  <script src="admin.js?v=auth-singleton-20260828-1&amp;examination=greenfield-v1-20260827-1&amp;scope=internal-data-20260828-1&amp;marketing=home-live-20260828-1&amp;support=requester-identity-20260828-1&amp;payment=astra-activation-20260907-r1&amp;review=astra-late-offer-20260908-r1&amp;immediate=30d-20261229-1&amp;support_inbox=20261230-1"></script>
 </body>
 </html>

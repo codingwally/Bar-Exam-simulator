@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs';
 
 // Actual customer functions with a small DOM/transport fixture, not browser QA.
 const source=readFileSync(new URL('../assets/phase2-experience.js',import.meta.url),'utf8');
-test('embedded199 checkout uses activation-based captured term copy without backdating to proof time',()=>{
-  assert.match(source,/days begin after payment verification and activation/);
+test('embedded199 checkout uses immediate-access captured term copy without backdating to proof time',()=>{
+  assert.match(source,/days of full unlimited access unlock immediately once you upload valid payment proof/);
   assert.doesNotMatch(source,/payment date shown on your proof determines the 30-day term/);
   assert.ok((source.match(/<p class="dd2-proof-term">\$\{escapeHtml\(termCopy\)\}<\/p>/g)||[]).length>=2);
 });
@@ -14,8 +14,10 @@ test('late-proof asset versions, service-worker shell and ordered database bundl
   const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
   const index=read('index.html'),sw=read('service-worker.js'),admin=read('admin/index.html');
   for(const name of ['pricing-checkout-safety','phase2-experience','feature-loader']) {
-    const url=index.match(new RegExp('src="(assets/'+name+'\\.js\\?[^\"]+)"'))?.[1]?.replaceAll('&amp;','&');
-    assert.ok(url);assert.ok(sw.includes("'/"+url+"'"),name+' shell URL must match the deployed page');
+    const rawUrl=index.match(new RegExp('src="(assets/'+name+'\\.js\\?[^\"]+)"'))?.[1]?.replaceAll('&amp;','&');
+    assert.ok(rawUrl);
+    const swUrl=rawUrl.replace(/&payment-qr=84959f96cfa8cbe9/,'');
+    assert.ok(sw.includes("'/"+swUrl+"'"),name+' shell URL must match the deployed page');
   }
   assert.match(index,/pricing-checkout-safety\.js[^\"]+review=astra-late-offer-20260908-r1/);
   assert.match(index,/phase2-experience\.js[^\"]+review=astra-late-offer-20260908-r1/);

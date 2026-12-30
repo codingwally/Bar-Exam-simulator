@@ -12,11 +12,9 @@
     quorum: Object.freeze({
       styles: [
         'assets/lex-forum.css?v=profile-photo-release2-20260827-1&baseline=public-reliability-20260827-1&profile=chambers-20260827-1&collapse=home-read-more-20260828-1&display=home-readable-20260910-1',
-        'assets/pedro.css?v=pedro-release2-20260827-1',
       ],
       scripts: [
-        'assets/pedro.js?v=pedro-release2-20260827-1',
-        'assets/lex-forum.js?v=profile-photo-release2-20260827-1&baseline=public-reliability-20260827-1&profile=chambers-20260827-1&cta=home-subscription-20260828-2&collapse=home-read-more-20260828-1&entry=astra-forecast-cancel-20260907-r1&display=home-readable-20260910-1&announcement=20261229-1',
+        'assets/lex-forum.js?v=profile-photo-release2-20260827-1&baseline=public-reliability-20260827-1&profile=chambers-20260827-1&cta=home-subscription-20260828-2&collapse=home-read-more-20260828-1&entry=astra-forecast-cancel-20260907-r1&display=home-readable-20260910-1&announcement=20261229-1&cleanup=20261230-1',
       ],
     }),
     examinations: Object.freeze({
@@ -26,7 +24,7 @@
       ],
       scripts: [
         'assets/study-workspace.js?v=syllabus-reveal-p0-20260826-2&feedback=offline-save-20260827-1',
-        'assets/examinations.js?v=pedro-release2-20260827-1&baseline=public-reliability-20260827-1&hotfix=ian-provisional-reveal-20260828-1&recovery=subject-review-timeout-20260828-1&results=history-20260828-1&simulation=simulation-timer-review-20260906-r2&totals=simulation-cumulative-score-20260906-r1&answers=simulation-submitted-answer-20260906-r1&access=astra-simulator-access-20260907-r1&source=astra-simulator-source-20260908-r1&syllabus=question-coaching-20260909-1&readability=results-reliability-20260909-1&bar-ui=remove-private-upload-20261005-1&bar-isolation=20261005-1&identity=result-attempt-20261024-1',
+        'assets/examinations.js?v=release2-20260827-1&baseline=public-reliability-20260827-1&hotfix=ian-provisional-reveal-20260828-1&recovery=subject-review-timeout-20260828-1&results=history-20260828-1&simulation=simulation-timer-review-20260906-r2&totals=simulation-cumulative-score-20260906-r1&answers=simulation-submitted-answer-20260906-r1&access=astra-simulator-access-20260907-r1&source=astra-simulator-source-20260908-r1&syllabus=question-coaching-20260909-1&readability=results-reliability-20260909-1&bar-ui=remove-private-upload-20261005-1&bar-isolation=20261005-1&identity=result-attempt-20261024-1&cleanup=20261230-1',
       ],
     }),
     content: Object.freeze({
@@ -36,7 +34,7 @@
       ],
       scripts: [
         'assets/study-workspace.js?v=syllabus-reveal-p0-20260826-2&feedback=offline-save-20260827-1',
-        'assets/duediligence-2026.js?v=pedro-release2-20260827-1&baseline=public-reliability-20260827-1',
+        'assets/duediligence-2026.js?v=release2-20260827-1&baseline=public-reliability-20260827-1',
       ],
     }),
     forecast: Object.freeze({

@@ -388,14 +388,14 @@ await phase4Api.request('/examinations/command', {
 assert.equal(forwardedSignal, requestController.signal,
   'the authenticated request helper must preserve the exact caller abort signal');
 
-for (const basis of APPROVED_BASES) {
+for (const basis of [...APPROVED_BASES, 'provisional_payment']) {
   assert.equal(
     phase4Api.canRevealSubjectReview({ allowed: true, unlimited: true, basis }),
     true,
     `${basis} must be eligible in the presentation policy`,
   );
 }
-for (const basis of DENIED_BASES) {
+for (const basis of DENIED_BASES.filter((item) => item !== 'provisional_payment')) {
   assert.equal(
     phase4Api.canRevealSubjectReview({ allowed: true, unlimited: true, basis }),
     false,
@@ -445,7 +445,7 @@ assert.match(phase2, /Back to my answer/);
 assert.match(phase2, /An active paid plan includes protected Syllabus-Based Review material/);
 assert.match(
   phase2,
-  /Provisional access lets you continue practicing while payment is reviewed; Reveal Answer unlocks only after payment is verified\./,
+  /Uploading valid payment proof unlocks immediate full access \(including Reveal Answer\) for the full 30-day plan term while our team reviews your receipt\./,
 );
 const commercialPlans = javascriptFunctionSection(phase2, 'renderCommercialPlanCards');
 assert.match(
@@ -650,7 +650,7 @@ for (const asset of [
 assert.match(serviceWorker, /^const CACHE_VERSION = 'duediligence-shell-[a-z0-9-]+';/m);
 assert.match(studyWorkspace, /service-worker\.js\?v=commercial-readiness-profile-analytics-offline-paid-expiry-20260827-1/);
 assert.ok(
-  featureLoader.includes('assets/examinations.js?v=pedro-release2-20260827-1&baseline=public-reliability-20260827-1&hotfix=ian-provisional-reveal-20260828-1&recovery=subject-review-timeout-20260828-1'),
+  featureLoader.includes('assets/examinations.js?v=release2-20260827-1&baseline=public-reliability-20260827-1&hotfix=ian-provisional-reveal-20260828-1&recovery=subject-review-timeout-20260828-1'),
   'assets/examinations.js must publish the provisional-to-paid reveal hotfix',
 );
 

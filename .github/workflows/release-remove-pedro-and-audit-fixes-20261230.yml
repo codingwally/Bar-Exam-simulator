@@ -1,0 +1,182 @@
+name: Release Pedro removal, support alert fix, and pricing copy (Worker and Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-remove-pedro-and-audit-fixes-20261230.yml
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: examination-room-production-cutover
+  cancel-in-progress: false
+
+env:
+  BASELINE_SHA: 4c8210b9625d35a57fb20346cadddc5c184b6b26
+  SITE_URL: https://duediligence.ph
+
+jobs:
+  verify:
+    name: Verify Worker, zero-Pedro Pages build, support alerts, and checkout tests
+    if: >-
+      github.repository == 'codingwally/Bar-Exam-simulator' &&
+      startsWith(github.event.head_commit.message, 'release: remove Pedro and complete payment/support audit fixes')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Worker and frontend test suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          npm ci --prefix worker --ignore-scripts --no-audit --no-fund
+          node --check worker/index.mjs
+          node --check worker/pricing-core.mjs
+          node --check assets/pricing-renderer.js
+          node --check assets/phase2-experience.js
+          node --check assets/feature-loader.js
+          node --check assets/lex-forum.js
+          node --check assets/examinations.js
+          node --check service-worker.js
+          node --test \
+            worker/index.test.mjs \
+            worker/pricing-builder.test.mjs \
+            worker/support-notification.test.mjs \
+            worker/astra-support-privacy.test.mjs \
+            worker/astra-subscription-receipt-policy.test.mjs \
+            worker/syllabus-review-reveal-policy.test.mjs \
+            worker/commercial-launch-access-payment.test.mjs
+          node scripts/test-quorum.mjs
+          node scripts/test-september-pricing-ui-contract.mjs
+          node --test scripts/test-astra-late-payment-ui.mjs
+          node --test scripts/test-pricing-checkout-safety.mjs
+          node scripts/test-syllabus-review-reveal-contract.mjs
+          node scripts/test-duediligence-2026-frontend.mjs
+          node scripts/test-subject-matter-skip-flag.mjs
+          node scripts/build-pages-artifact.mjs
+          node scripts/test-pages-artifact.mjs
+          test "$(cat .pages-dist/.well-known/duediligence-release.txt)" = "$GITHUB_SHA"
+
+  deploy_worker:
+    name: Deploy production Cloudflare Worker (keep existing secrets)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify existing production secrets and deploy Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix worker --ignore-scripts --no-audit --no-fund
+          npx --yes wrangler@4.114.0 secret list --config worker/wrangler.toml --format json \
+            | node -e "let v=''; process.stdin.on('data',c=>v+=c); process.stdin.on('end',()=>{const s=new Set(JSON.parse(v).map(x=>x.name)); for (const req of ['GEMINI_API_KEY','RESEND_API_KEY','SUPABASE_SERVICE_ROLE_KEY','SUPABASE_URL']) { if (!s.has(req)) { console.error('Missing secret:', req); process.exit(1); } } console.log('All required Worker secrets verified.');});"
+          npx --yes wrangler@4.114.0 deploy --config worker/wrangler.toml
+          plans="$(curl -fsSL --max-time 20 -X POST \
+            -H "Origin: https://duediligence.ph" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "https://duediligence-api.wallyesteban1993.workers.dev/plans")"
+          echo "$plans" | grep -Fq '"ok":true'
+          if echo "$plans" | grep -iq 'pedro'; then
+            echo "ERROR: Pedro still present in /plans response." >&2
+            exit 1
+          fi
+          for route in /pedro/message /pedro/query; do
+            status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -X POST \
+              -H "Origin: https://duediligence.ph" \
+              -H "Content-Type: application/json" \
+              -d '{}' \
+              "https://duediligence-api.wallyesteban1993.workers.dev${route}")"
+            test "$status" = "404" || { echo "Expected 404 on ${route}, got ${status}" >&2; exit 1; }
+          done
+          echo "Verified live Worker: /plans clean of Pedro and /pedro/* routes return 404."
+
+  deploy_pages:
+    name: Publish zero-Pedro frontend and updated checkout to GitHub Pages
+    needs: deploy_worker
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Pages artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix worker --ignore-scripts --no-audit --no-fund
+          node scripts/build-pages-artifact.mjs
+          node scripts/test-pages-artifact.mjs
+          test "$(cat .pages-dist/.well-known/duediligence-release.txt)" = "$GITHUB_SHA"
+      - name: Verify baseline before publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          live="$(curl -fsSL --max-time 25 "$SITE_URL/.well-known/duediligence-release.txt?cutover=$GITHUB_SHA" | tr -d '\r\n')"
+          test "$live" = "$BASELINE_SHA" || { echo "Live source changed ($live); stopping." >&2; exit 1; }
+      - uses: actions/configure-pages@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .pages-dist
+      - name: Deploy verified frontend to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify live frontend assets and Pedro removal
+        shell: bash
+        run: |
+          set -euo pipefail
+          for try in $(seq 1 15); do
+            marker="$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "$SITE_URL/.well-known/duediligence-release.txt?verify=$GITHUB_SHA" | tr -d '\r\n' || true)"
+            if test "$marker" = "$GITHUB_SHA"; then
+              matching=true
+              for file in index.html assets/pricing-renderer.js assets/phase2-experience.js assets/feature-loader.js assets/lex-forum.js assets/examinations.js service-worker.js; do
+                route="$file"
+                if test "$file" = "index.html"; then route=""; fi
+                expected="$(sha256sum ".pages-dist/$file" | cut -d' ' -f1)"
+                actual="$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "$SITE_URL/$route?cleanup=20261230-1&verify=$GITHUB_SHA" | sha256sum | cut -d' ' -f1 || true)"
+                if test "$actual" != "$expected"; then
+                  matching=false
+                  echo "Awaiting $file"
+                  break
+                fi
+              done
+              if test "$matching" = true; then
+                for retired in assets/pedro.js assets/pedro.css assets/pedro-navigation.js; do
+                  code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL/$retired?verify=$GITHUB_SHA" || true)"
+                  test "$code" = "404" || { echo "Expected 404 for $retired, got $code" >&2; exit 1; }
+                done
+                echo "SUCCESS: Pedro completely removed and audit fixes live on $SITE_URL."
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo "Timed out waiting for live Pages verification." >&2
+          exit 1

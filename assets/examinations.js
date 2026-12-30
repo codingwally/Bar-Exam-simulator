@@ -269,7 +269,7 @@
 
   function targetedQuestionError() {
     const error = new Error(
-      'That Syllabus-Based Review question is no longer available. Ask Pedro to find the topic again.',
+      'That Syllabus-Based Review question is no longer available. Select a subject to continue.',
     );
     error.code = 'TARGETED_QUESTION_UNAVAILABLE';
     return error;
@@ -1319,12 +1319,12 @@
   async function openTargetedQuestion(value) {
     const target = normalizeTargetedQuestion(value);
     if (!target) {
-      setStatus('That Pedro Syllabus-Based Review link is invalid. Ask Pedro to find the topic again.', 'error');
+      setStatus('That Syllabus-Based Review link is invalid. Select a subject to continue.', 'error');
       return false;
     }
 
     showTrackPage('per_subject');
-    setStatus('Opening Pedro\'s exact Syllabus-Based Review question…');
+    setStatus('Opening your Syllabus-Based Review question…');
     try {
       const setup = await api('/examinations/query', {
         operation: 'setup',

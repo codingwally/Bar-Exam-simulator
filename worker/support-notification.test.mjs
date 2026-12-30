@@ -214,3 +214,49 @@ test('A transient email-provider failure does not discard a stored Support reque
     globalThis.fetch = originalFetch;
   }
 });
+
+test('Explicit SUPPORT_NOTIFICATION_EMAIL_MODE=enabled sends even when OUTBOUND_EMAIL_MODE is suppressed', async () => {
+  const originalFetch = globalThis.fetch;
+  const emailCalls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) return verifiedUserResponse();
+    if (target === `${supabaseUrl}/rest/v1/support_requests`) {
+      return new Response(null, { status: 201 });
+    }
+    if (target === 'https://api.resend.com/emails') {
+      emailCalls.push({ url: target, init, body: JSON.parse(init.body) });
+      return Response.json({ id: 'email_support_exception_1' });
+    }
+    throw new Error(`Unexpected fetch: ${target}`);
+  };
+
+  try {
+    const enabledResponse = await worker.fetch(authenticatedRequest('/support', {
+      category: 'account',
+      message: 'Checking that support email alerts fire even when general outbound mail is suppressed.',
+      replyEmail: 'member@example.com',
+    }, '192.0.2.16'), {
+      ...baseEnv,
+      OUTBOUND_EMAIL_MODE: 'suppressed',
+      SUPPORT_NOTIFICATION_EMAIL_MODE: 'enabled',
+    });
+    assert.equal(enabledResponse.status, 201);
+    assert.equal(emailCalls.length, 1);
+    assertSupportEmail(emailCalls[0]);
+
+    const suppressedResponse = await worker.fetch(authenticatedRequest('/support', {
+      category: 'account',
+      message: 'Checking that explicit support suppression stops delivery cleanly.',
+      replyEmail: 'member@example.com',
+    }, '192.0.2.17'), {
+      ...baseEnv,
+      OUTBOUND_EMAIL_MODE: 'enabled',
+      SUPPORT_NOTIFICATION_EMAIL_MODE: 'suppressed',
+    });
+    assert.equal(suppressedResponse.status, 201);
+    assert.equal(emailCalls.length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

@@ -230,6 +230,11 @@ const sanitizedPricing = sanitizePublicPricingSnapshot({
     currency: 'PHP',
     durationDays: 30,
     entitlementMode: 'rolling_days',
+    features: [
+      'Quick Drills & Doctrine Review',
+      'Pedro — Private AI Study Assistant',
+      'Bar Exam Simulation',
+    ],
     visible: true,
     displayOpen: true,
     checkoutEnabled: true,
@@ -238,6 +243,10 @@ const sanitizedPricing = sanitizePublicPricingSnapshot({
     checkoutStartsAt: '2026-09-13T16:00:00.000Z',
   }],
 });
+assert.deepEqual(sanitizedPricing.plans[0].features, [
+  'Quick Drills & Doctrine Review',
+  'Bar Exam Simulation',
+]);
 const publicPricingText = JSON.stringify(sanitizedPricing);
 for (const privateField of [
   'effectiveAt', 'publishedAt', 'displayStartsAt', 'displayEndsAt',

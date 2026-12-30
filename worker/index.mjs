@@ -153,8 +153,6 @@ import {
   normalizeForumRepostRequest,
 } from './forum-core.mjs';
 import { buildCommunitySampleContent } from './community-sample-content.mjs';
-import { PedroValidationError } from './pedro-core.mjs';
-import { createPedroHandlers } from './pedro-routes.mjs';
 import {
   EXAMINATION_LIMITS,
   ExaminationValidationError,
@@ -316,8 +314,6 @@ const examinationRoomV1StudentRateWindows = new Map();
 const examinationRoomV1AdminRateWindows = new Map();
 const dd2026ReadRateWindows = new Map();
 const dd2026WriteRateWindows = new Map();
-const pedroReadRateWindows = new Map();
-const pedroWriteRateWindows = new Map();
 const recentSubmissions = new Map();
 const recentSignInNotificationSessions = new Map();
 const authenticatedUserCache = new WeakMap();
@@ -504,28 +500,6 @@ async function enforceForumRateLimit(request, env, mutation = false) {
       ? 'Too many forum actions. Please wait and try again.'
       : 'Too many forum requests. Please wait and try again.',
   );
-}
-
-async function enforcePedroRateLimit(request, env, operation = 'query') {
-  const mutation = operation === 'message';
-  try {
-    enforceWindow(
-      mutation ? pedroWriteRateWindows : pedroReadRateWindows,
-      await transientRateKey(request, env, mutation ? 'pedro-message' : 'pedro-query'),
-      mutation ? 2500 : 5000,
-      'Pedro needs a moment. Please try again shortly.',
-    );
-  } catch (error) {
-    if (String(error?.code || '').toUpperCase() === 'RATE_LIMITED') {
-      throw new PedroValidationError(
-        'PEDRO_RATE_LIMITED',
-        'Pedro needs a moment. Please try again shortly.',
-        429,
-        { retryable: true, retryAfterSeconds: 30 },
-      );
-    }
-    throw error;
-  }
 }
 
 async function enforceExaminationRateLimit(request, env, mutation = false) {
@@ -3282,107 +3256,6 @@ async function forumRpc(env, functionName, body) {
   return result;
 }
 
-async function pedroRpc(env, functionName, body) {
-  const allowedFunctions = new Set([
-    'pedro_reserve_turn',
-    'pedro_search_published_content',
-    'pedro_complete_turn',
-    'pedro_fail_turn',
-    'pedro_history',
-    'pedro_resolve_action',
-  ]);
-  if (!allowedFunctions.has(functionName)) {
-    throw new PedroValidationError(
-      'PEDRO_INVALID_OPERATION',
-      'Pedro received an unsupported operation.',
-      400,
-    );
-  }
-  const runtimeEnv = normalizedRuntimeSecrets(env);
-  const baseUrl = configuredSupabaseUrl(runtimeEnv);
-  const response = await fetch(new URL(`/rest/v1/rpc/${functionName}`, baseUrl), {
-    method: 'POST',
-    headers: {
-      apikey: runtimeEnv.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${runtimeEnv.SUPABASE_SERVICE_ROLE_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-  const result = await response.json().catch(() => null);
-  if (response.ok) return result;
-
-  const databaseMessage = [result?.message, result?.details, result?.hint]
-    .filter((value) => typeof value === 'string')
-    .join(' ');
-  let code = 'PEDRO_UNAVAILABLE';
-  let message = 'Pedro is temporarily unavailable. Your message is still here—try again.';
-  let status = 503;
-  let retryable = true;
-  let retryAfterSeconds = 3;
-  if (/current_terms_required/i.test(databaseMessage)) {
-    code = 'PEDRO_TERMS_REQUIRED';
-    message = 'Accept the current Terms and Privacy Notice before using Pedro.';
-    status = 403;
-    retryable = false;
-    retryAfterSeconds = null;
-  } else if (/paid_access_required/i.test(databaseMessage)) {
-    code = 'PEDRO_PAID_REQUIRED';
-    message = 'Pedro is available with an active paid subscription.';
-    status = 403;
-    retryable = false;
-    retryAfterSeconds = null;
-  } else if (/authentication_required|PEDRO_ACCESS_REQUIRED:authentication/i.test(databaseMessage)) {
-    code = 'AUTHENTICATION_REQUIRED';
-    message = 'Sign in to use Pedro.';
-    status = 401;
-    retryable = false;
-    retryAfterSeconds = null;
-  } else if (/PEDRO_REQUEST_KEY_REUSED/i.test(databaseMessage)) {
-    code = 'PEDRO_IDEMPOTENCY_CONFLICT';
-    message = 'That retry key belongs to a different message. Send this as a new message.';
-    status = 409;
-    retryable = false;
-    retryAfterSeconds = null;
-  } else if (/PEDRO_RATE_LIMIT_(?:SHORT|DAILY)/i.test(databaseMessage)) {
-    code = 'PEDRO_RATE_LIMITED';
-    message = 'Pedro needs a moment. Please try again shortly.';
-    status = 429;
-    retryAfterSeconds = 30;
-  } else if (/PEDRO_(?:ACTION_NOT_FOUND|ACTION_STALE|SYLLABUS_TARGET_(?:STALE|ALREADY_USED))/i.test(databaseMessage)) {
-    code = 'PEDRO_ACTION_NOT_FOUND';
-    message = 'That study destination is no longer available.';
-    status = 404;
-    retryable = false;
-    retryAfterSeconds = null;
-  } else if (/PEDRO_SYLLABUS_ACTIVE_ATTEMPT/i.test(databaseMessage)) {
-    code = 'PEDRO_ACTIVE_ATTEMPT';
-    message = 'Finish or leave the current study attempt, then try this destination again.';
-    status = 409;
-    retryAfterSeconds = 3;
-  } else if (/PEDRO_THREAD_INVALID/i.test(databaseMessage)) {
-    code = 'PEDRO_THREAD_INVALID';
-    message = 'This Pedro inbox is no longer available. Reload your latest inbox.';
-    status = 409;
-    retryable = false;
-    retryAfterSeconds = null;
-  } else if (/PEDRO_HISTORY_CURSOR_INVALID/i.test(databaseMessage)) {
-    code = 'PEDRO_HISTORY_CURSOR_INVALID';
-    message = 'This saved inbox position is no longer available. Reload the latest messages.';
-    status = 400;
-    retryable = false;
-    retryAfterSeconds = null;
-  } else if (/PEDRO_(?:CLAIM_STALE|TURN_NOT_FOUND)/i.test(databaseMessage)) {
-    code = 'PEDRO_UNAVAILABLE';
-    status = 409;
-  }
-
-  throw new PedroValidationError(code, message, status, {
-    retryable,
-    retryAfterSeconds,
-  });
-}
-
 async function examinationRpc(env, functionName, body) {
   const allowedFunctions = new Set([
     'examination_query',
@@ -4328,7 +4201,12 @@ const SIGN_IN_NOTIFICATION_RECIPIENT_KEY = 'wally';
 const SIGN_IN_NOTIFICATION_DEDUPE_MS = 30 * 24 * 60 * 60 * 1000;
 
 function supportNotificationEmailMode(env) {
-  return resolvedEmailMode(env, env.SUPPORT_NOTIFICATION_EMAIL_MODE);
+  // Support notifications are an explicit transactional exception to
+  // OUTBOUND_EMAIL_MODE, matching payment notifications and receipts.
+  const mode = typeof env?.SUPPORT_NOTIFICATION_EMAIL_MODE === 'string'
+    ? env.SUPPORT_NOTIFICATION_EMAIL_MODE.trim().toLowerCase()
+    : '';
+  return ['enabled', 'suppressed'].includes(mode) ? mode : 'suppressed';
 }
 
 function supportReplyAddress(value) {
@@ -5396,11 +5274,6 @@ async function privateBetaCapabilityExempt(request, pathname) {
   if (pathname === '/plans') {
     return true;
   }
-  // Pedro enforces its own stricter current-terms plus verified paid-payment
-  // entitlement (with explicit Founder/Super Admin test access) in SQL.
-  if (pathname === '/pedro/message' || pathname === '/pedro/query') {
-    return true;
-  }
   // Study Room routes re-authenticate active accounts independently of paid,
   // introductory-credit, or Beta entitlements; moderation stays admin-only.
   if (pathname === '/study-room' || pathname.startsWith('/study-room/')) {
@@ -6018,47 +5891,6 @@ async function loadWebsiteBank(url) {
         : 'embedded-reviewed-status-quo-fallback',
   };
   return records;
-}
-
-async function searchPedroMockBar(request, env) {
-  const terms = Array.isArray(request?.terms)
-    ? request.terms
-      .map((value) => String(value || '').normalize('NFKC').trim().toLocaleLowerCase('en'))
-      .filter((value) => value.length >= 2 && value.length <= 48)
-      .slice(0, 12)
-    : [];
-  const limit = Math.min(Math.max(Number(request?.limit) || 4, 1), 4);
-  if (!terms.length) return { candidates: [] };
-  const bank = await loadWebsiteBank(env.WEBSITE_BANK_URL || null);
-  const candidates = [];
-  for (const [questionIdValue, row] of bank.entries()) {
-    const questionId = String(questionIdValue || row?.['Question ID'] || '').trim();
-    const subject = String(row?.Subject || '').normalize('NFKC').trim();
-    const topic = String(row?.Topic || '').normalize('NFKC').trim();
-    if (!questionId || !subject) continue;
-    const searchable = [
-      topic,
-      subject,
-      row?.['Essay Question'],
-      row?.['Controlling Doctrine'],
-      row?.['Jurisprudence / Case'],
-    ].map((value) => String(value || '').normalize('NFKC').toLocaleLowerCase('en')).join('\n');
-    const matchCount = terms.reduce((count, term) => count + (searchable.includes(term) ? 1 : 0), 0);
-    if (!matchCount) continue;
-    candidates.push({
-      type: 'mock_bar',
-      title: (topic || `${subject} practice question`).slice(0, 180),
-      subject: subject.slice(0, 120),
-      questionId,
-      score: matchCount / terms.length,
-    });
-  }
-  candidates.sort((left, right) => (
-    right.score - left.score
-      || left.title.localeCompare(right.title)
-      || left.questionId.localeCompare(right.questionId)
-  ));
-  return { candidates: candidates.slice(0, limit) };
 }
 
 export async function loadWebsiteBankForTest(url = null) {
@@ -10391,25 +10223,6 @@ const auxiliaryWritingDiagnosticsHandlers = createAuxiliaryWritingDiagnosticsHan
   structuredGemini: callGeminiStructured,
 });
 
-const pedroHandlers = createPedroHandlers({
-  requireAuthenticatedUser,
-  parseBoundedJson,
-  jsonResponse,
-  pedroRpc,
-  enforcePedroRateLimit,
-  searchMockBar: searchPedroMockBar,
-  structuredClassifier: async (env, prompt, responseSchema, validateResult) => {
-    const generated = await callGeminiStructured(
-      env,
-      prompt,
-      responseSchema,
-      validateResult,
-      { quiet: true },
-    );
-    return { result: generated.result };
-  },
-});
-
 const examinationRoomAssistant = createExaminationRoomAssistant({
   structuredCompletion: async (env, prompt, responseSchema, validateResult) => {
     const generated = await callGeminiStructured(
@@ -10880,12 +10693,6 @@ export default {
       }
       if (pathname === '/admin/content/sync') {
         return await handleReleaseContentSync(request, env, origin, allowedOrigin);
-      }
-      if (pathname === '/pedro/message') {
-        return await pedroHandlers.message(request, env, origin, allowedOrigin);
-      }
-      if (pathname === '/pedro/query') {
-        return await pedroHandlers.query(request, env, origin, allowedOrigin);
       }
       if (pathname === '/quorum/query') {
         return await handleQuorumQuery(request, env, origin, allowedOrigin);

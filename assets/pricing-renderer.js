@@ -60,7 +60,7 @@
       description: text(source.description, 4_000),
       features: Object.freeze(rawFeatures
         .map((feature) => text(feature, 240))
-        .filter(Boolean)
+        .filter((feature) => Boolean(feature) && !/private ai study assistant/i.test(feature))
         .slice(0, MAX_FEATURES)),
       ctaLabel: text(source.ctaLabel || source.buttonLabel || source.cta, 80) || 'Choose plan',
       renewalNote: text(source.renewalNote || source.renewal_note, 1_000),
@@ -325,7 +325,7 @@
         <ul class="dd-regular-features">${features}</ul>
         <div class="dd-regular-assurance">
           <img src="/assets/icons/navigation/shield-check.svg" width="34" height="34" alt="" aria-hidden="true">
-          <p>Manual verification required. The ${escapeHtml(plan.durationDays)}-day term begins when payment is made.</p>
+          <p>Manual verification required. Immediate ${escapeHtml(plan.durationDays)}-day access unlocks as soon as you upload valid payment proof.</p>
         </div>
         <p class="dd-regular-renewal">One-time payment <span aria-hidden="true">·</span> No automatic renewal</p>
       </section>

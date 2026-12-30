@@ -177,7 +177,7 @@ assert.match(fixture, /\['queue', 'queue-open'\]\.includes\(window\.__DD_SUBJECT
 assert.match(featureLoader, /assets\/examinations\.css\?v=public-reliability-20260827-1/);
 assert.match(
   featureLoader,
-  /assets\/examinations\.js\?v=pedro-release2-20260827-1&baseline=public-reliability-20260827-1/,
+  /assets\/examinations\.js\?v=release2-20260827-1&baseline=public-reliability-20260827-1/,
 );
 assert.match(deployWorkflow, /node scripts\/test-subject-matter-skip-flag\.mjs/);
 

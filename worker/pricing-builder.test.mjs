@@ -1344,3 +1344,14 @@ test('receipt uses dynamic captured context and retains historical Early Access 
   assert.match(historical.text, /Legacy Early Access terms/);
   assert.match(historical.internalReference, /^DD-EA-/);
 });
+
+test('Pedro routes are removed from the live Worker and return 404', async () => {
+  for (const path of ['/pedro/message', '/pedro/query']) {
+    const response = await coreWorker.fetch(request(path, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer verified-test-token' },
+      body: JSON.stringify({ operation: 'history' }),
+    }), env, {});
+    assert.equal(response.status, 404, `${path} must return 404 while removed`);
+  }
+});

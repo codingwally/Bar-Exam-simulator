@@ -33,8 +33,9 @@ let sequence=0;
 function request(path,body){sequence+=1;return new Request(`https://worker.example${path}`,{method:'POST',headers:{Origin:origin,
   Authorization:`Bearer local-support-${sequence}`,'Content-Type':'application/json','CF-Connecting-IP':`198.51.100.${sequence}`},body:JSON.stringify(body)});}
 
-test('committed Support notification configuration remains suppressed in production and staging',()=>{
-  for(const name of ['wrangler.toml','wrangler.staging.toml'])assert.match(readFileSync(new URL(name,import.meta.url),'utf8'),/^SUPPORT_NOTIFICATION_EMAIL_MODE\s*=\s*"suppressed"\s*$/m);
+test('production explicitly enables Support notifications while staging keeps them suppressed',()=>{
+  assert.match(readFileSync(new URL('wrangler.toml',import.meta.url),'utf8'),/^SUPPORT_NOTIFICATION_EMAIL_MODE\s*=\s*"enabled"\s*$/m);
+  assert.match(readFileSync(new URL('wrangler.staging.toml',import.meta.url),'utf8'),/^SUPPORT_NOTIFICATION_EMAIL_MODE\s*=\s*"suppressed"\s*$/m);
 });
 for(const route of routes)for(const scenario of ['success','storage_failure','provider_failure','provider_network_failure','suppressed']){
   test(`${route.name}: ${scenario} preserves private data and original stored-response status`,async(t)=>{

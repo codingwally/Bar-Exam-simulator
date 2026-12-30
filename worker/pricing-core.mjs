@@ -387,7 +387,7 @@ function sanitizedPlan(value) {
   const currency = safeText(value.currency, 3).toUpperCase();
   const features = (Array.isArray(value.features) ? value.features : [])
     .map((item) => safeText(item, 300, { multiline: true }))
-    .filter(Boolean)
+    .filter((item) => Boolean(item) && !/^\s*pedro\b|private ai study assistant/i.test(item))
     .slice(0, 40);
   return {
     versionId,

@@ -2798,7 +2798,7 @@
     const planAmount = formatPhp(plan.priceCentavos, { alwaysDecimals: true });
     const rollingTerm = plan.entitlementMode === 'rolling_days';
     const termCopy = rollingTerm
-      ? `${Math.max(1, Number(plan.durationDays) || 30)} days begin after payment verification and activation. If finite paid access is still active, the new period is added after the current expiry.`
+      ? `${Math.max(1, Number(plan.durationDays) || 30)} days of full unlimited access unlock immediately once you upload valid payment proof while our team verifies your receipt. If finite paid access is still active, the new period is added after the current expiry.`
       : plan.fixedEntitlementEndsAt
         ? `Approval keeps this legacy plan active through ${manilaDate(plan.fixedEntitlementEndsAt, { includeTime: true })} Philippine time.`
         : 'The captured legacy entitlement dates are kept with this payment request.';
@@ -2806,7 +2806,7 @@
       host.innerHTML = `
         <section class="dd2-payment-panel dd2-payment-panel-regular" aria-labelledby="dd2-payment-title">
           <h2 id="dd2-payment-title">Upload proof of payment</h2>
-          <p class="dd2-payment-intro">After paying, upload your BPI receipt or screenshot for manual verification.</p>
+          <p class="dd2-payment-intro">After paying, upload your BPI receipt or screenshot to unlock immediate ${escapeHtml(String(Math.max(1, Number(plan.durationDays) || 30)))}-day access while our team verifies your payment.</p>
           <form class="dd2-form dd2-proof-only-form" id="dd2-payment-form">
             <span class="dd2-proof-label">Payment proof</span>
             <input class="dd2-visually-hidden" id="dd2-payment-proof" type="file" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" required>

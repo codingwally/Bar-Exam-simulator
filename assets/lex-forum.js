@@ -209,7 +209,6 @@
 
   function clearPrivateView() {
     beginCommunityViewRequest();
-    global.DueDiligencePedro?.unmount?.();
     state.expandedPostBodies.clear();
     if (state.postBodyResizeFrame) cancelAnimationFrame(state.postBodyResizeFrame);
     state.postBodyResizeFrame = 0;
@@ -240,7 +239,6 @@
 
   const routableViews = new Set([
     'home',
-    'pedro',
     'saved',
     'unanswered',
     'circles',
@@ -259,7 +257,6 @@
     url.searchParams.delete('quorumView');
     url.searchParams.delete('quorumCircle');
     url.searchParams.delete('quorumQuery');
-    url.searchParams.delete('pedroAction');
 
     const view = entryId ? 'entry' : (routableViews.has(state.view) ? state.view : 'home');
     if (entryId) url.searchParams.set('quorumEntry', entryId);
@@ -1762,42 +1759,13 @@
     node.replaceChildren(...values.map((value) => chip(value)));
   }
 
-  function syncPrimaryViewChrome(view) {
-    const pedroActive = view === 'pedro';
+  function syncPrimaryViewChrome() {
     const searchForm = $('#quorum-search-form');
     const toolbar = $('.lex-feed-toolbar');
     const feed = $('#lex-feed');
-    if (searchForm) searchForm.hidden = pedroActive;
-    if (toolbar) toolbar.hidden = pedroActive;
-    if (feed) feed.setAttribute('aria-live', pedroActive ? 'off' : 'polite');
-  }
-
-  async function renderPedroView(viewRequestSequence = state.viewRequestSequence) {
-    const feed = $('#lex-feed');
-    if (!feed) return false;
-    $('#lex-load-more').hidden = true;
-    setFeedStatus('');
-    const container = document.createElement('div');
-    container.className = 'pedro-view';
-    container.id = 'pedro-view';
-    feed.replaceChildren(container);
-    if (typeof global.DueDiligencePedro?.mount !== 'function') {
-      const panel = document.createElement('section');
-      panel.className = 'pedro-error';
-      panel.setAttribute('role', 'alert');
-      panel.append(
-        textElement('h3', 'pedro-error-title', 'Pedro could not be opened'),
-        textElement('p', 'pedro-error-copy', 'The private study inbox did not load. Refresh the page, then try again.'),
-      );
-      container.append(panel);
-      return true;
-    }
-    await global.DueDiligencePedro.mount({ container });
-    if (viewRequestSequence !== state.viewRequestSequence || state.view !== 'pedro') {
-      global.DueDiligencePedro.unmount();
-      return false;
-    }
-    return true;
+    if (searchForm) searchForm.hidden = false;
+    if (toolbar) toolbar.hidden = false;
+    if (feed) feed.setAttribute('aria-live', 'polite');
   }
 
   async function setView(view, options = {}) {
@@ -1805,23 +1773,19 @@
       askForSignIn();
       return false;
     }
-    const previousView = state.view;
     state.entryRequestSequence += 1;
     state.circleRequestSequence += 1;
     const viewRequestSequence = beginCommunityViewRequest();
-    if (previousView === 'pedro' && view !== 'pedro') {
-      global.DueDiligencePedro?.unmount?.();
-    }
-    state.view = view;
+    state.view = routableViews.has(view) ? view : 'home';
     state.directEntryId = null;
     state.legacyPostId = null;
     if (options.route !== false) {
       setStableLocation(null, { replace: options.push !== true });
     }
     syncViewButtons();
-    syncPrimaryViewChrome(view);
+    syncPrimaryViewChrome();
     const composer = $('#lex-composer');
-    if (composer) composer.hidden = !['home', 'circle'].includes(view);
+    if (composer) composer.hidden = !['home', 'circle'].includes(state.view);
     state.filters.query = options.keepQuery ? state.filters.query : '';
     if (!options.keepQuery) {
       const search = $('#quorum-search-input');
@@ -1829,15 +1793,12 @@
       $('#quorum-search-clear').hidden = true;
     }
     updateActiveFilters();
-    if (view === 'home') {
+    if (state.view === 'home') {
       state.activeCircleId = null;
       state.circleDetail = null;
       setViewLabels('Latest member discussions', 'Academic community');
       await refreshFeed({ viewRequestSequence });
-    } else if (view === 'pedro') {
-      setViewLabels('Pedro', 'Private study inbox');
-      await renderPedroView(viewRequestSequence);
-    } else if (view === 'saved') {
+    } else if (state.view === 'saved') {
       setViewLabels('My Authorities', 'Private saved posts');
       await refreshFeed({ viewRequestSequence });
     } else if (view === 'unanswered') {
@@ -3144,7 +3105,6 @@
     state.entryRequestSequence += 1;
     state.circleRequestSequence += 1;
     beginCommunityViewRequest();
-    global.DueDiligencePedro?.unmount?.();
     closeQuorumDrawer({ restoreFocus: false });
     $$('.quorum-affirm-menu').forEach((menu) => {
       menu.hidden = true;
@@ -3239,7 +3199,6 @@
       else if (state.view === 'notifications') renderNotificationsView();
       else if (state.view === 'my-posts') refreshFeed();
       else if (state.view === 'profile') renderProfileView();
-      else if (state.view === 'pedro') renderPedroView();
       else if (state.view === 'search') searchQuorum(state.filters.query);
       else refreshFeed();
       loadSidebar();

@@ -57,6 +57,11 @@ for (const { file, source } of publicTextSources) {
   );
   assert.doesNotMatch(
     source,
+    /pedro/i,
+    `${file} must not include any Pedro code or reference while in development`,
+  );
+  assert.doesNotMatch(
+    source,
     syntheticQaPayload,
     `${file} must not contain the synthetic Forecast QA harness or its mock content`,
   );
@@ -124,9 +129,6 @@ for (const required of [
   'assets/quorum-first-shell.css',
   'assets/quorum-first-shell.js',
   'assets/profile-photo.js',
-  'assets/pedro-navigation.js',
-  'assets/pedro.css',
-  'assets/pedro.js',
   'assets/private-workspace.js',
   'assets/icons/navigation/door-open.svg',
   'assets/icons/community/image.svg',
@@ -652,5 +654,8 @@ assert.match(robots, /Disallow: \/admin-pulse\//);
 assert.match(robots, /Sitemap: https:\/\/duediligence\.ph\/sitemap\.xml/);
 assert.match(sitemap, /<loc>https:\/\/duediligence\.ph\/<\/loc>/);
 assert.doesNotMatch(sitemap, /\/admin\//);
+for (const retired of ['assets/pedro.js', 'assets/pedro.css', 'assets/pedro-navigation.js']) {
+  assert.equal(files.includes(retired), false, `${retired} must not be published in Pages artifact.`);
+}
 
 console.log('Sanitized GitHub Pages artifact tests passed.');

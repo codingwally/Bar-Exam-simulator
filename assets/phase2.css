@@ -741,6 +741,31 @@ textarea.dd2-field {
 
 .dd2-pricing-intro { margin-bottom: 22px; }
 
+.dd2-active-access-banner {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border: 1px solid rgba(184, 147, 79, .55);
+  border-left: 4px solid #b8934f;
+  border-radius: 10px;
+  background: #fdf9ef;
+  color: var(--dd2-navy);
+}
+
+.dd2-active-access-banner strong {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--dd2-navy);
+}
+
+.dd2-active-access-banner p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+}
+
 .dd2-plan-head {
   display: flex;
   align-items: baseline;

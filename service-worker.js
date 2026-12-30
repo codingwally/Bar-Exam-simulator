@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'duediligence-shell-focus-fullscreen-20260926-1-native-close-20261023-1-answer-sync-20261105-1-release-midterm-pht-clock-only-20261106-4-immediate-30d-20261230-1';
+const CACHE_VERSION = 'duediligence-shell-focus-fullscreen-20260926-1-native-close-20261023-1-answer-sync-20261105-1-release-midterm-pht-clock-only-20261106-4-immediate-30d-20261230-2';
 const EXAMINATION_STUDENT_SHELL = '/examination-room/student.html';
 const EXAMINATION_OFFLINE_GRADER = '/examination-room/offline-grading.html';
 const SHELL = Object.freeze([
@@ -10,7 +10,7 @@ const SHELL = Object.freeze([
   '/admin-pulse/pulse.css?v=admin-pulse-pilot-20260830-1',
   '/admin-pulse/google-identity.js?v=admin-pulse-google-id-token-20260830-1',
   '/admin-pulse/pulse.js?v=admin-pulse-pilot-20260830-1',
-  '/assets/phase2.css?release=profile-photo-release2-20260827-1&doors=examination-room-doors-20260826-2&profile=chambers-20260827-1&pricing=regular-checkout-r1',
+  '/assets/phase2.css?release=profile-photo-release2-20260827-1&doors=examination-room-doors-20260826-2&profile=chambers-20260827-1&pricing=regular-checkout-r1&banner=early-renewal-20261230-1',
   '/assets/pricing-checkout-safety.js?v=regular-checkout-r2&review=astra-late-offer-20260908-r1',
   '/assets/private-beta-landing.css?v=master-experience-20260813-1&release=subject-matter-gil-fixes-20260817-4',
   '/assets/due-diligence-controls.css?v=subject-matter-controls-20260817-4',
@@ -19,7 +19,7 @@ const SHELL = Object.freeze([
   '/assets/feature-loader.js?v=profile-photo-release2-20260827-1&admin-simulation=20261005-1&bar-ui=remove-private-upload-20261005-1&bar-isolation=20261005-1&baseline=public-reliability-20260827-1&feedback=offline-save-20260827-1&hotfix=ian-provisional-reveal-20260828-1&recovery=subject-review-timeout-20260828-1&cta=home-subscription-20260828-2&collapse=home-read-more-20260828-1&results=history-20260828-1&forecast=access-flow-20260902-1&coaching=report-20260901-1&unlimited=feature-access-20260902-1&simulation=simulation-timer-review-20260906-r2&totals=simulation-cumulative-score-20260906-r1&answers=simulation-submitted-answer-20260906-r1&forecast-loop=astra-20260907-1&durable=astra-forecast-durable-20260907-r1&entry=astra-forecast-cancel-20260907-r1&poll=astra-forecast-read-wait-20260907-r1&pdf=astra-browser-pdf-20260908-r1&editor=astra-forecast-multiline-20260908-r1&analytics=astra-analytics-browser-20260908-r1&source=astra-simulator-source-20260908-r1&counts=astra-analytics-count-copy-20260908-r1&syllabus=question-coaching-20260909-1&readability=results-reliability-20260909-1&asset-recovery=bootstrap-20260909-1&display=home-readable-20260910-1&identity=result-attempt-20261024-1&announcement=20261229-1&cleanup=20261230-1',
   '/assets/private-beta-landing.js?v=public-reliability-20260827-2&feedback=quiet-navigation-20260828-1&forecast=access-flow-20260902-1&auth=login-loop-p0-20260901-1&unlimited=feature-access-20260902-1&forecast-loop=astra-20260907-1&entry=astra-forecast-cancel-20260907-r1',
   '/assets/profile-photo.js?v=profile-photo-release2-20260827-1',
-  '/assets/phase2-experience.js?v=profile-photo-release2-20260827-1&baseline=syllabus-reveal-p0-20260826-2-examination-room-4&profile=chambers-20260827-1&access=paid-expiry-20260827-1&pricing=regular-checkout-r3&legal=explicit-20260901-1&auth=login-loop-p0-20260901-1&unlimited=feature-access-20260902-1&terms=astra-activation-20260907-r1&analytics=astra-analytics-browser-20260908-r1&review=astra-late-offer-20260908-r1&asset-recovery=bootstrap-20260909-1&display=home-readable-20260910-1&navigation=native-close-20261023-1&immediate=30d-20261230-1',
+  '/assets/phase2-experience.js?v=profile-photo-release2-20260827-1&baseline=syllabus-reveal-p0-20260826-2-examination-room-4&profile=chambers-20260827-1&access=paid-expiry-20260827-1&pricing=regular-checkout-r3&legal=explicit-20260901-1&auth=login-loop-p0-20260901-1&unlimited=feature-access-20260902-1&terms=astra-activation-20260907-r1&analytics=astra-analytics-browser-20260908-r1&review=astra-late-offer-20260908-r1&asset-recovery=bootstrap-20260909-1&display=home-readable-20260910-1&navigation=native-close-20261023-1&immediate=30d-20261230-2',
   '/assets/phase4-experience.js?v=syllabus-reveal-p0-20260826-2&admin-simulation=20261005-1&access=paid-expiry-20260827-1&recovery=subject-review-timeout-20260828-1&forecast-setup=20260901-2&auth=login-loop-p0-20260901-1&unlimited=feature-access-20260902-1&forecast-loop=astra-20260907-1&poll=astra-forecast-read-wait-20260907-r1&immediate=30d-20261229-1',
   '/assets/icons/navigation/door-open.svg',
   '/assets/study-workspace.css?v=master-experience-20260813-1&release=subject-matter-gil-fixes-20260817-4&feedback=offline-save-20260827-1',

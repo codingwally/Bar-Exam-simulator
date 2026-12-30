@@ -2712,6 +2712,8 @@
       }
     }
     const regularProofHost = document.getElementById('dd2-regular-proof-host');
+    const renderedMethodId = document.querySelector('.dd-regular-checkout')
+      ?.getAttribute('data-payment-method-version-id') || '';
     if (regularPlan && regularProofHost
         && regularPlan.checkoutOpen === true && regularPlan.checkoutEnabled !== false) {
       const nativeOverlay = document.getElementById('dd2-native-view');
@@ -2722,11 +2724,42 @@
         nativeMeta.textContent = `Regular Subscription · ${formatPhp(regularPlan.priceCentavos)} · ${regularPlan.durationDays} Days`;
         nativeMeta.hidden = false;
       }
-      const renderedMethodId = document.querySelector('.dd-regular-checkout')
-        ?.getAttribute('data-payment-method-version-id') || '';
       renderPaymentForm(regularPlan, renderedMethodId, { embedded: true });
     }
+    renderActiveSubscriptionNotice(host, access, regularPlan || safePlans[0] || null);
     renderLatePaymentReview();
+  }
+
+  function renderActiveSubscriptionNotice(host, access, plan) {
+    document.getElementById('dd2-active-access-banner')?.remove();
+    if (!host || !state.session?.access_token || !access) return;
+    const role = String(access.role || '').trim().toLowerCase();
+    const basis = String(access.basis || '').trim().toLowerCase();
+    if (['admin', 'founder_admin', 'super_admin'].includes(role)
+        || ['admin', 'founder_admin', 'super_admin'].includes(basis)) return;
+    if (access.unlimited !== true || !access.entitlementEndsAt) return;
+    const endMs = Date.parse(access.entitlementEndsAt);
+    if (!Number.isFinite(endMs) || endMs <= Date.now()) return;
+    const durationDays = Math.max(1, Number(plan?.durationDays) || 30);
+    const expiryLabel = manilaDate(access.entitlementEndsAt, { includeTime: true });
+    const hasPendingRenewal = String(access.paymentState || '').trim().toLowerCase() === 'pending'
+      || basis === 'provisional_payment';
+    const banner = document.createElement('aside');
+    banner.id = 'dd2-active-access-banner';
+    banner.className = 'dd2-active-access-banner';
+    banner.setAttribute('role', 'status');
+    if (hasPendingRenewal) {
+      banner.innerHTML = `
+        <strong>Your access is active through ${escapeHtml(expiryLabel)} Philippine time.</strong>
+        <p>Your latest payment proof is already recorded and extending your unlimited access while our team completes routine verification. You do not need to upload another proof right now.</p>`;
+    } else {
+      const projectedIso = new Date(endMs + durationDays * 24 * 60 * 60 * 1000).toISOString();
+      const projectedLabel = manilaDate(projectedIso, { includeTime: true });
+      banner.innerHTML = `
+        <strong>Your subscription is already active through ${escapeHtml(expiryLabel)} Philippine time.</strong>
+        <p>You do not need to pay right now. If you would like to renew in advance, uploading a new proof below will automatically add ${escapeHtml(String(durationDays))} more days after your current expiry (through ${escapeHtml(projectedLabel)} Philippine time).</p>`;
+    }
+    host.prepend(banner);
   }
 
   function renderLatePaymentReview() {

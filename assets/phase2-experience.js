@@ -2744,17 +2744,43 @@
     const expiryLabel = manilaDate(access.entitlementEndsAt, { includeTime: true });
     const hasPendingRenewal = String(access.paymentState || '').trim().toLowerCase() === 'pending'
       || basis === 'provisional_payment';
+    const remainingMs = endMs - Date.now();
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const pendingRenewalLocked = hasPendingRenewal && remainingMs > sevenDaysMs;
+    const projectedIso = new Date(endMs + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const projectedLabel = manilaDate(projectedIso, { includeTime: true });
     const banner = document.createElement('aside');
     banner.id = 'dd2-active-access-banner';
     banner.className = 'dd2-active-access-banner';
     banner.setAttribute('role', 'status');
-    if (hasPendingRenewal) {
+    if (pendingRenewalLocked) {
+      const renewalOpensIso = new Date(endMs - sevenDaysMs).toISOString();
+      const renewalOpensLabel = manilaDate(renewalOpensIso, { includeTime: true });
+      banner.innerHTML = `
+        <strong>Your access is already active through ${escapeHtml(expiryLabel)} Philippine time.</strong>
+        <p>Your latest payment proof is recorded and granting full unlimited access while our team completes routine verification. No new payment is needed right now. Early renewal opens on ${escapeHtml(renewalOpensLabel)} Philippine time (7 days before expiry), or as soon as your latest proof is verified.</p>`;
+      const qrSection = host.querySelector('.dd-regular-qr');
+      if (qrSection) qrSection.hidden = true;
+      const proofHost = document.getElementById('dd2-regular-proof-host');
+      if (proofHost) {
+        proofHost.innerHTML = `
+          <section class="dd2-payment-panel dd2-payment-panel-regular" role="status" aria-live="polite">
+            <div class="dd2-view-kicker">Access active</div>
+            <h2>No payment needed right now</h2>
+            <p>Your unlimited access is active through <strong>${escapeHtml(expiryLabel)} Philippine time</strong>. To prevent accidental duplicate payments, upload is paused until ${escapeHtml(renewalOpensLabel)} Philippine time (or until your current proof is marked verified).</p>
+            <button class="dd2-button dd2-button-primary" id="dd2-active-continue" type="button">Continue to Home</button>
+          </section>`;
+        document.getElementById('dd2-active-continue')?.addEventListener('click', () => {
+          hideNativeView({ reason: 'access-already-active' });
+          history.replaceState({}, '', `${location.pathname}${location.search}#quorum`);
+          global.DueDiligencePublicHome?.show?.();
+        });
+      }
+    } else if (hasPendingRenewal) {
       banner.innerHTML = `
         <strong>Your access is active through ${escapeHtml(expiryLabel)} Philippine time.</strong>
-        <p>Your latest payment proof is already recorded and extending your unlimited access while our team completes routine verification. You do not need to upload another proof right now.</p>`;
+        <p>You can renew early now. Uploading a new proof below will automatically add ${escapeHtml(String(durationDays))} more days after your current expiry (through ${escapeHtml(projectedLabel)} Philippine time).</p>`;
     } else {
-      const projectedIso = new Date(endMs + durationDays * 24 * 60 * 60 * 1000).toISOString();
-      const projectedLabel = manilaDate(projectedIso, { includeTime: true });
       banner.innerHTML = `
         <strong>Your subscription is already active through ${escapeHtml(expiryLabel)} Philippine time.</strong>
         <p>You do not need to pay right now. If you would like to renew in advance, uploading a new proof below will automatically add ${escapeHtml(String(durationDays))} more days after your current expiry (through ${escapeHtml(projectedLabel)} Philippine time).</p>`;
